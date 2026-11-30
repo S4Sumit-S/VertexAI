@@ -10,7 +10,7 @@ const fileSchema = new mongoose.Schema(
 		parentId: {
 			type: mongoose.Schema.Types.ObjectId,
 			ref: "File",
-			defaukt: null,
+			default: null,
 		},
 		projectId: {
 			type: mongoose.Schema.Types.ObjectId,

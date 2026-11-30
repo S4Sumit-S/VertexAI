@@ -141,7 +141,7 @@ export const updateFile = async (req, res) => {
 		let extension;
 		if (name) {
 			file.name = name;
-			extension = fileName.includes(".") ? fileName.split(".").pop() : "";
+			extension = name.includes(".") ? name.split(".").pop() : "";
 			file.extension = extension;
 		}
 
@@ -163,7 +163,11 @@ export const deleteFile = async (req, res) => {
 	try {
 		const userId = req.headers["x-user-id"];
 		const fileId = req.params.id;
-		let file = await findOne({ owner: userId, _id: fileId, isDeleted: false });
+		let file = await File.findOne({
+			owner: userId,
+			_id: fileId,
+			isDeleted: false,
+		});
 		if (!file) {
 			return res.status(400).json({ message: "File not found" });
 		}
@@ -183,7 +187,7 @@ export const getFileOrFolder = async (req, res) => {
 		const userId = req.headers["x-user-id"];
 		const fileId = req.params.id;
 
-		const file = await findOne({
+		const file = await File.findOne({
 			owner: userId,
 			_id: fileId,
 			isDeleted: false,

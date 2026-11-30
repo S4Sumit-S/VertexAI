@@ -3,7 +3,7 @@ export const buildTree = async (files) => {
 	let tree = [];
 
 	files.forEach((file) => {
-		map[file._id.toString()] = { ...file.toObject(), chilren: [] };
+		map[file._id.toString()] = { ...file.toObject(), children: [] };
 	});
 
 	files.forEach((file) => {
