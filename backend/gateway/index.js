@@ -11,8 +11,10 @@ import { proxyWithHeader } from "./utils/proxyWithHeaders.js";
 dotenv.config();
 
 console.log("PORT:", process.env.PORT);
-console.log("AUTH_SERVICE:", process.env.AUTH_SERVICE);
 console.log("FRONTEND_URL:", process.env.FRONTEND_URL);
+console.log("AUTH_SERVICE:", process.env.AUTH_SERVICE);
+console.log("PROJECT SERVICE:", process.env.PROJECT_SERVICE);
+console.log("FILE SERVICE:", process.env.FILE_SERVICE);
 
 const port = process.env.PORT || 8000;
 
@@ -31,6 +33,7 @@ app.use(morgan("dev"));
 
 app.use("/api/auth", proxy(process.env.AUTH_SERVICE));
 app.use("/api/project", protect, proxyWithHeader(process.env.PROJECT_SERVICE));
+app.use("/api/file", protect, proxyWithHeader(process.env.FILE_SERVICE));
 app.get("/api/me", protect, getCurrentUser);
 
 app.get("/", (req, res) => {

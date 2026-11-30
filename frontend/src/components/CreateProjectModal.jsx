@@ -15,7 +15,7 @@ function CreateProjectModal({ openModal, onClose }) {
 		setLoading(true);
 		const data = await createProject(name, description);
 		onClose();
-		await dispatch(addNewProject(data.project));
+	 dispatch(addNewProject(data.project));
 		setLoading(false);
 	};
 
