@@ -149,7 +149,7 @@ function Dashboard() {
 									size={28}
 								/>
 							</div>
-						) : projects.length == 0 ? (
+						) : projects?.length == 0 ? (
 							<div className="mb-8 flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/40 py-16 text-center dark:border-white/[0.1] dark:bg-white/[0.01]">
 								<div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-slate-900/5 dark:bg-white/10">
 									<Folder

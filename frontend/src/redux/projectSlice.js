@@ -4,6 +4,7 @@ const projectSlice = createSlice({
 	name: "projects",
 	initialState: {
 		projects: [],
+		currentProject: null,
 	},
 	reducers: {
 		setProjects: (state, action) => {
@@ -21,6 +22,9 @@ const projectSlice = createSlice({
 		deleteProjectFromSlice: (state, action) => {
 			state.projects = state.projects.filter((p) => p._id !== action.payload);
 		},
+		setCurrentProject: (state, action) => {
+			state.currentProject = action.payload;
+		},
 	},
 });
 
@@ -29,5 +33,6 @@ export const {
 	addNewProject,
 	starProject,
 	deleteProjectFromSlice,
+	setCurrentProject,
 } = projectSlice.actions;
 export default projectSlice.reducer;
