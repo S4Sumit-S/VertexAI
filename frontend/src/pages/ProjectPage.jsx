@@ -7,13 +7,17 @@ import { useParams } from "react-router-dom";
 import { getProjectById } from "../features/project.js";
 import { useDispatch } from "react-redux";
 import { setCurrentProject } from "../redux/projectSlice.js";
+import { getTree } from "../features/file.js";
 
 function ProjectPage() {
 	const { id } = useParams();
+
 	const [showExplorer, setShowExplorer] = useState(false);
 	const [showAiChat, setShowAiChat] = useState(false);
 	const [showTerminal, setShowTerminal] = useState(false);
 	const [showPreview, setShowPreview] = useState(false);
+
+	const [tree, setTree] = useState(null);
 
 	const dispatch = useDispatch();
 
@@ -22,8 +26,15 @@ function ProjectPage() {
 		dispatch(setCurrentProject(data));
 	};
 
+	const loadTree = async () => {
+		const data = await getTree(id);
+		setTree(data);
+		console.log(data);
+	};
+
 	useEffect(() => {
 		handleGetProject();
+		loadTree();
 	}, [id]);
 
 	return (
@@ -45,7 +56,9 @@ function ProjectPage() {
 				/>
 
 				<AnimatePresence initial={false}>
-					{showExplorer && <Explorer />}
+					{showExplorer && (
+						<Explorer projectId={id} tree={tree} reloadTree={loadTree} />
+					)}
 				</AnimatePresence>
 			</div>
 		</div>
