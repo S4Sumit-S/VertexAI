@@ -15,9 +15,17 @@ function CreateProjectModal({ openModal, onClose }) {
 	const handleCreateProject = async () => {
 		setLoading(true);
 		const data = await createProject(name, description);
-		await createRootFolder({ projectId: data._id, projectName: data.name });
+		if (!data?.project) {
+			setLoading(false);
+			return; // could show an error here
+		}
+		const { project } = data;
+		await createRootFolder({
+			projectId: project._id,
+			projectName: project.name,
+		});
+		dispatch(addNewProject(project));
 		onClose();
-		dispatch(addNewProject(data.project));
 		setLoading(false);
 	};
 
