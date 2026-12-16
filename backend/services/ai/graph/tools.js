@@ -7,7 +7,7 @@ import {
   getTree,
   updateFile,
 } from "../utils/fetchFileAPIs.js";
-import z, { success } from "zod";
+import { z } from "zod";
 
 const compactTree = (items = []) => {
   return items.map((item) => ({
@@ -122,7 +122,7 @@ export const fileTools = ({ projectId, userId }) => {
         operation: "folder_created",
         folder: {
           _id: folder._id,
-          parentId: folder.parentId,
+          name: folder.name,
           type: folder.type,
           parentId: folder.parentId,
         },
@@ -144,7 +144,8 @@ export const fileTools = ({ projectId, userId }) => {
       `,
       schema: z.object({
         folderName: z.string(),
-        parentId: z.string().nullable(),
+        // FIX: was .nullable(); the file service rejects a null parentId with 400
+        parentId: z.string().describe("ID of the folder to create this folder in"),
       }),
     },
   );
@@ -185,7 +186,7 @@ export const fileTools = ({ projectId, userId }) => {
       2. Use exact folder Id as parentId.
       3. Never create duplicate files.
       4. Send complete file content.
-      5. Create dolders before files inside them.
+      5. Create folders before files inside them.
       6. Never use terminal commands to create files.
       7. Do not call get_file immediately after creating a file.
       8. Continue creating all required files.
@@ -236,7 +237,8 @@ export const fileTools = ({ projectId, userId }) => {
       7. Do not call get_file again unless another modification is needed.
       `,
       schema: z.object({
-        name: z.string(),
+        // FIX: optional, so the model can edit content without renaming
+        name: z.string().optional(),
         content: z.string(),
         fileId: z.string(),
       }),
@@ -246,13 +248,14 @@ export const fileTools = ({ projectId, userId }) => {
   const deleteFileTool = tool(
     async ({ fileId }) => {
       console.log("ai tool - delete_file");
-      const { data } = await deleteFile({ userId, id: fileId });
+      // FIX: deleteFile already returns the response data, and `file` didn't exist here
+      await deleteFile({ userId, id: fileId });
 
       return JSON.stringify({
         success: true,
         operation: "file_deleted",
         file: {
-          _id: file._id,
+          _id: fileId,
         },
       });
     },

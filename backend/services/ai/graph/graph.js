@@ -1,4 +1,4 @@
-import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
+import { HumanMessage, SystemMessage, ToolMessage } from "@langchain/core/messages";
 import { fileTools } from "./tools.js";
 import llm from "../utils/llm.js";
 import { MessagesAnnotation, StateGraph } from "@langchain/langgraph";
@@ -342,9 +342,9 @@ when they are sufficient.
 TERMINAL
 ==================================================
 
-DO NOT use run_command for project generation.
+You have NO terminal or shell tool.
 
-Never run:
+Never try to run:
 
 ls
 pwd
@@ -479,11 +479,20 @@ const getRecentMessages = (messages = []) => {
     return messages;
   }
 
-  const firstUserMessage = messages.find((message) => HumanMessage.isInstance(message));
+  // Use the LAST user message: that's the current request (earlier ones are history)
+  const lastUserMessage = [...messages]
+    .reverse()
+    .find((message) => HumanMessage.isInstance(message));
   const recents = messages.slice(-max_messages);
 
-  if (firstUserMessage && !recents.includes(firstUserMessage)) {
-    recents.unshift(firstUserMessage);
+  // FIX: the slice can start with tool results whose matching tool call was cut off.
+  // OpenAI-compatible APIs reject that with a 400, so drop them.
+  while (recents.length && ToolMessage.isInstance(recents[0])) {
+    recents.shift();
+  }
+
+  if (lastUserMessage && !recents.includes(lastUserMessage)) {
+    recents.unshift(lastUserMessage);
   }
 
   return recents;
@@ -500,7 +509,6 @@ export const graph = ({ projectId, userId }) => {
     const messages = [new SystemMessage(system_prompt), ...recentMessages];
 
     const response = await model.invoke(messages);
-    console.log(response);
 
     return { messages: [response] };
   };
@@ -508,19 +516,22 @@ export const graph = ({ projectId, userId }) => {
   const toolNode = new ToolNode(tools);
   const shouldContinue = (state) => {
     const lastMessage = state.messages?.[state.messages.length - 1];
-    if (lastMessage instanceof AIMessage && lastMessage.tool_calls?.length) {
+    // FIX: don't rely on instanceof AIMessage (fails for AIMessageChunk)
+    if (lastMessage?.tool_calls?.length) {
       return "tools";
     }
 
     return "__end__";
   };
 
-  return new StateGraph(MessagesAnnotation)
-    .addNode("agent", agent)
-    .addNode("tools", toolNode)
-    .addEdge("__start__", "agent")
-    .addEdge("tools", "agent")
-    .addEdge("agent", "__end__")
-    .addConditionalEdges("agent", shouldContinue)
-    .compile();
+  return (
+    new StateGraph(MessagesAnnotation)
+      .addNode("agent", agent)
+      .addNode("tools", toolNode)
+      .addEdge("__start__", "agent")
+      .addEdge("tools", "agent")
+      // FIX: removed .addEdge("agent", "__end__"); shouldContinue decides alone
+      .addConditionalEdges("agent", shouldContinue, ["tools", "__end__"])
+      .compile()
+  );
 };
