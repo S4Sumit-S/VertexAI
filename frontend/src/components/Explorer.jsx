@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { FolderTree, RefreshCcw } from "lucide-react";
 import Folder from "./Folder.jsx";
 
-function Explorer({ projectId, tree, reloadTree }) {
+function Explorer({ projectId, tree, reloadTree, openFile }) {
 	return (
 		<motion.div
 			initial={{ opacity: 0, x: -16, width: 0 }}
@@ -44,8 +44,14 @@ function Explorer({ projectId, tree, reloadTree }) {
 						</span>
 					</div>
 				) : (
-					tree.map((node) => (
-						<Folder projectId={projectId} tree={tree} reloadTree={reloadTree} />
+					tree?.map((node) => (
+						<Folder
+							projectId={projectId}
+							tree={tree}
+							reloadTree={reloadTree}
+							node={node}
+							openFile={openFile}
+						/>
 					))
 				)}
 			</div>

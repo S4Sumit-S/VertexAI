@@ -15,7 +15,7 @@ export const createRootFolder = async ({ projectId, projectName }) => {
 
 export const createFolder = async ({ projectId, folderName, parentId }) => {
 	try {
-		const { data } = await api.post("/api/file.create-folder", {
+		const { data } = await api.post("/api/file/create-folder", {
 			projectId,
 			folderName,
 			parentId,
@@ -35,7 +35,7 @@ export const createFile = async ({
 	language = "plaintext",
 }) => {
 	try {
-		const data = await api.post(`api/file/create-file/`, {
+		const data = await api.post(`api/file/create-file`, {
 			projectId,
 			fileName,
 			parentId,
@@ -50,9 +50,12 @@ export const createFile = async ({
 	}
 };
 
-export const updateFile = async ({ name, content, id }) => {
+export const updateFile = async ({ name, content = "", id }) => {
 	try {
-		const { data } = await api(`/api/file/update/${id}`, { name, content });
+		const { data } = await api.patch(`/api/file/update/${id}`, {
+			name,
+			content,
+		});
 		return data;
 	} catch (error) {
 		console.log(error);
@@ -62,7 +65,7 @@ export const updateFile = async ({ name, content, id }) => {
 
 export const deleteFile = async (id) => {
 	try {
-		const { data } = await api.delete(`api/file/${id}`);
+		const { data } = await api.delete(`/api/file/${id}`);
 		return data;
 	} catch (error) {
 		console.log(error);
