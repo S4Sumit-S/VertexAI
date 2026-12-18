@@ -4,7 +4,6 @@ import { X } from "lucide-react";
 import { createProject } from "../features/project.js";
 import { useDispatch } from "react-redux";
 import { addNewProject } from "../redux/projectSlice.js";
-import { createRootFolder } from "../features/file.js";
 
 function CreateProjectModal({ openModal, onClose }) {
 	const [name, setName] = useState("");
@@ -19,11 +18,8 @@ function CreateProjectModal({ openModal, onClose }) {
 			setLoading(false);
 			return; // could show an error here
 		}
+		// The project service creates the root folder itself
 		const { project } = data;
-		await createRootFolder({
-			projectId: project._id,
-			projectName: project.name,
-		});
 		dispatch(addNewProject(project));
 		onClose();
 		setLoading(false);

@@ -46,6 +46,7 @@ function Explorer({ projectId, tree, reloadTree, openFile }) {
 				) : (
 					tree?.map((node) => (
 						<Folder
+							key={node._id}
 							projectId={projectId}
 							tree={tree}
 							reloadTree={reloadTree}

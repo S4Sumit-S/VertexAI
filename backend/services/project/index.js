@@ -1,8 +1,7 @@
+import "dotenv/config";
 import express from "express";
-import dotenv from "dotenv";
 import { connectDB } from "./config/db.js";
 import projectRouter from "./routes/project.routes.js";
-dotenv.config();
 
 const port = process.env.PORT || 8002;
 
@@ -17,7 +16,8 @@ app.get("/", (req, res) => {
 	});
 });
 
-app.listen(port, () => {
-	connectDB();
-	console.log(`Project service running at ${port}`);
+connectDB().then(() => {
+	app.listen(port, () => {
+		console.log(`Project service running at ${port}`);
+	});
 });

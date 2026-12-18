@@ -50,5 +50,12 @@ const fileSchema = new mongoose.Schema(
 	{ timestamps: true },
 );
 
+// Names are unique inside a folder. Deleted files don't count, so a name can be reused.
+fileSchema.index(
+	{ projectId: 1, parentId: 1, name: 1 },
+	{ unique: true, partialFilterExpression: { isDeleted: false } },
+);
+fileSchema.index({ projectId: 1, owner: 1, isDeleted: 1 });
+
 const File = mongoose.model("File", fileSchema);
 export default File;

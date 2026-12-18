@@ -1,21 +1,37 @@
+import mongoose from "mongoose";
 import redis from "../../../shared/redis/redis.js";
 import Project from "../models/project.model.js";
+import { createRootFolder, deleteProjectFiles, removeWorkspace } from "../utils/services.js";
+
+const isId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 export const createProject = async (req, res) => {
 	try {
 		const userId = req.headers["x-user-id"];
 		if (!userId) {
-			return res
-				.status(401)
-				.json({ message: "userId is required to create a project" });
+			return res.status(401).json({ message: "userId is required to create a project" });
 		}
 
 		const { name, description } = req.body;
+		if (typeof name !== "string" || !name.trim()) {
+			return res.status(400).json({ message: "Project name is required" });
+		}
+
 		const project = await Project.create({
 			owner: userId,
-			name,
+			name: name.trim(),
 			description,
 		});
+
+		// Every project gets its root folder straight away
+		try {
+			await createRootFolder({ projectId: project._id, projectName: project.name, userId });
+		} catch (error) {
+			// Without a root folder the project is unusable, so undo it
+			await Project.findByIdAndDelete(project._id);
+			console.log("Root folder error:", error.message);
+			return res.status(502).json({ message: "Could not create the project's files" });
+		}
 
 		const key = `projects-${userId}`;
 		await redis.del(key);
@@ -31,9 +47,7 @@ export const getProjects = async (req, res) => {
 	try {
 		const userId = req.headers["x-user-id"];
 		if (!userId) {
-			return res
-				.status(401)
-				.json({ message: "userId is required to get projects" });
+			return res.status(401).json({ message: "userId is required to get projects" });
 		}
 
 		const key = `projects-${userId}`;
@@ -57,15 +71,20 @@ export const getProjects = async (req, res) => {
 
 export const getProjectById = async (req, res) => {
 	try {
-		// const userId = req.headers["x-user-id"];
-		// if(!userId){
-		//   return res.status(401).json({
-		//     message:"userId is required to fetch a project by id"
-		//   })
-		// }
+		const userId = req.headers["x-user-id"];
+		if (!userId) {
+			return res.status(401).json({
+				message: "userId is required to fetch a project by id",
+			});
+		}
 
 		const { id } = req.params;
-		const project = await Project.findById(id);
+		if (!isId(id)) {
+			return res.status(400).json({ message: "Invalid project id" });
+		}
+
+		// Only the owner can open a project
+		const project = await Project.findOne({ _id: id, owner: userId });
 
 		if (!project) {
 			return res.status(404).json({
@@ -121,6 +140,10 @@ export const toggleStarred = async (req, res) => {
 		}
 
 		const { id } = req.params;
+		if (!isId(id)) {
+			return res.status(400).json({ message: "Invalid project id" });
+		}
+
 		// Find the project
 		const project = await Project.findById(id);
 		if (!project) {
@@ -163,6 +186,10 @@ export const deleteProject = async (req, res) => {
 		}
 
 		const { id } = req.params;
+		if (!isId(id)) {
+			return res.status(400).json({ message: "Invalid project id" });
+		}
+
 		// Find the project
 		const project = await Project.findById(id);
 
@@ -172,8 +199,6 @@ export const deleteProject = async (req, res) => {
 			});
 		}
 
-		const isStarred = project.starred;
-
 		// Ensure the user owns this project
 		if (!project.owner.equals(userId)) {
 			return res.status(403).json({
@@ -181,15 +206,23 @@ export const deleteProject = async (req, res) => {
 			});
 		}
 
-		// Delete the project
+		// Delete the project, then its files and its terminal container
 		await Project.findByIdAndDelete(id);
-		let key = `projects-${userId}`;
-		await redis.del(key);
 
-		if (isStarred) {
-			key = `starred-projects-${userId}`;
-			await redis.del(key);
+		try {
+			await deleteProjectFiles({ projectId: id, userId });
+		} catch (error) {
+			console.log("Delete project files error:", error.message);
 		}
+
+		try {
+			await removeWorkspace({ projectId: id, userId });
+		} catch (error) {
+			console.log("Remove workspace error:", error.message);
+		}
+
+		// One call clears both caches (starred or not)
+		await redis.del(`projects-${userId}`, `starred-projects-${userId}`);
 
 		return res.status(200).json({
 			message: "Project deleted successfully",

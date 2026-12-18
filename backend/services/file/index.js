@@ -1,13 +1,12 @@
+import "dotenv/config";
 import express from "express";
-import dotenv from "dotenv";
 import { connectDB } from "./config/db.js";
 import fileRouter from "./routes/file.routes.js";
-dotenv.config();
 
 const port = process.env.PORT || 8003;
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "5mb" }));
 
 app.use("/", fileRouter);
 
@@ -17,7 +16,8 @@ app.get("/", (req, res) => {
 	});
 });
 
-app.listen(port, () => {
-	connectDB();
-	console.log(`File service running at ${port}`);
+connectDB().then(() => {
+	app.listen(port, () => {
+		console.log(`File service running at ${port}`);
+	});
 });

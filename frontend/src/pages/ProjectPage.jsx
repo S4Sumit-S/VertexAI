@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import TopBar from "../components/TopBar.jsx";
 import ActivityBar from "../components/ActivityBar.jsx";
 import { AnimatePresence } from "motion/react";
@@ -14,6 +14,7 @@ import Editor from "../components/Editor.jsx";
 import Preview from "../components/Preview.jsx";
 import BottomPanel from "../components/BottomPanel.jsx";
 import AiChat from "../components/AiChat.jsx";
+import { syncWorkspace } from "../features/terminal.js";
 
 function ProjectPage() {
   const { id } = useParams();
@@ -40,15 +41,25 @@ function ProjectPage() {
     dispatch(setCurrentProject(data));
   };
 
-  const loadTree = async () => {
+  // Files changed (save, Explorer, AI): copy them into the terminal's workspace.
+  // Debounced, because the AI can change many files in a row.
+  const syncTimer = useRef(null);
+  const scheduleSync = () => {
+    clearTimeout(syncTimer.current);
+    syncTimer.current = setTimeout(() => syncWorkspace(id), 700);
+  };
+
+  useEffect(() => () => clearTimeout(syncTimer.current), []);
+
+  const loadTree = async ({ sync = true } = {}) => {
     const data = await getTree(id);
     setTree(data);
-    console.log(data);
+    if (sync) scheduleSync();
   };
 
   useEffect(() => {
     handleGetProject();
-    loadTree();
+    loadTree({ sync: false });
   }, [id]);
 
   const openFile = (file) => {
@@ -143,13 +154,14 @@ function ProjectPage() {
 
           <div className="flex min-h-0 flex-1 overflow-hidden">
             {showPreview ? (
-              <Preview tree={tree} />
+              <Preview tree={tree} projectId={id} />
             ) : (
               <Editor
                 activeTab={activeTab}
                 openTabs={openTabs}
                 setActiveTab={setActiveTab}
                 setOpenTabs={setOpenTabs}
+                onSaved={() => loadTree()}
               />
             )}
           </div>
@@ -163,7 +175,7 @@ function ProjectPage() {
                 transition={{ duration: 0.18, ease: "easeOut" }}
                 className="fixed inset-0 z-[100] bg-white"
               >
-                <Preview tree={tree} />
+                <Preview tree={tree} projectId={id} />
                 <motion.div
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -189,12 +201,12 @@ function ProjectPage() {
 
         <div className={`${mobilePane === "chat" ? "flex" : "hidden"} w-full md:flex md:w-auto`}>
           <AnimatePresence initial={false}>
-            {showAiChat && <AiChat projectId={id} />}
+            {showAiChat && <AiChat projectId={id} reloadTree={() => loadTree()} />}
           </AnimatePresence>
         </div>
       </div>
 
-      <div className="flex items-center justify-around border-t border-white/[0.06] bg=[#0f0f12] py-2 md:hidden">
+      <div className="flex items-center justify-around border-t border-white/[0.06] bg-[#0f0f12] py-2 md:hidden">
         <button
           onClick={() => {
             setMobilePane("explorer");

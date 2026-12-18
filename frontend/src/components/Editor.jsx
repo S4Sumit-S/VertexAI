@@ -1,14 +1,15 @@
 import { motion, AnimatePresence } from "motion/react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { getFileIcon } from "../utils/customizeIcon.js";
 import { Check, Circle, Loader2, Save, X } from "lucide-react";
 import { updateFile } from "../features/file.js";
 import CodeEditor from "@monaco-editor/react";
 
-function Editor({ activeTab, setActiveTab, openTabs, setOpenTabs }) {
+function Editor({ activeTab, setActiveTab, openTabs, setOpenTabs, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [code, setCode] = useState("");
+  const saveRef = useRef(null);
 
   useEffect(() => {
     setCode(activeTab?.content);
@@ -22,6 +23,45 @@ function Editor({ activeTab, setActiveTab, openTabs, setOpenTabs }) {
       setActiveTab(result.length ? result[result.length - 1] : null);
     }
   };
+
+  const save = async () => {
+    if (!activeTab || saving) {
+      return;
+    }
+
+    try {
+      setSaving(true);
+      const saved = await updateFile({
+        name: activeTab?.name,
+        content: code,
+        id: activeTab?._id,
+      });
+      if (!saved) {
+        throw new Error("Save failed");
+      }
+      setActiveTab({ ...activeTab, content: code });
+      setOpenTabs((tabs) =>
+        tabs.map((tab) =>
+          tab._id == activeTab._id ? { ...tab, content: code } : tab,
+        ),
+      );
+      setSaving(false);
+      setJustSaved(true);
+      onSaved?.();
+
+      setTimeout(() => {
+        setJustSaved(false);
+      }, 1500);
+    } catch (error) {
+      setSaving(false);
+      console.log(error);
+    }
+  };
+
+  // Ctrl+S calls the latest save()
+  useEffect(() => {
+    saveRef.current = save;
+  });
 
   if (!activeTab) {
     return (
@@ -41,36 +81,6 @@ function Editor({ activeTab, setActiveTab, openTabs, setOpenTabs }) {
       </div>
     );
   }
-
-  const save = async () => {
-    if (!activeTab) {
-      return;
-    }
-
-    try {
-      setSaving(true);
-      await updateFile({
-        name: activeTab?.name,
-        content: code,
-        id: activeTab?._id,
-      });
-      setActiveTab({ ...activeTab, content: code });
-      setOpenTabs((tabs) =>
-        tabs.map((tab) =>
-          tab._id == activeTab._id ? { ...tab, content: code } : tab,
-        ),
-      );
-      setSaving(false);
-      setJustSaved(true);
-
-      setTimeout(() => {
-        setJustSaved(false);
-      }, 1500);
-    } catch (error) {
-      setSaving(false);
-      console.log(error);
-    }
-  };
 
   const ActiveIcon = getFileIcon(activeTab?.name).icon;
   const activeColor = getFileIcon(activeTab?.name).color;
@@ -96,7 +106,7 @@ function Editor({ activeTab, setActiveTab, openTabs, setOpenTabs }) {
                 <span className="text-[13px]">{tab?.name}</span>
 
                 <button
-                  className="rounded p-0.5 text-zinc-500 opacity:0 hover:bg-white/10 hover:text-white group-hover:opacity-100"
+                  className="rounded p-0.5 text-zinc-500 opacity-0 hover:bg-white/10 hover:text-white group-hover:opacity-100"
                   onClick={(e) => handleCloseTab(e, tab._id)}
                 >
                   <X size={13} />
@@ -171,6 +181,10 @@ function Editor({ activeTab, setActiveTab, openTabs, setOpenTabs }) {
           language={activeTab?.language || "plaintext"}
           value={code}
           onChange={(value) => setCode(value || "")}
+          onMount={(editor, monaco) => {
+            // Ctrl+S / Cmd+S saves (saveRef always points at the latest save)
+            editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => saveRef.current?.());
+          }}
           options={{
             fontSize: 14,
             automaticLayout: true,

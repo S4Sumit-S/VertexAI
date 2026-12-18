@@ -1,18 +1,5 @@
 import { api } from "../utils/axios.js";
 
-export const createRootFolder = async ({ projectId, projectName }) => {
-	try {
-		const { data } = await api.post("/api/file/create-root-folder", {
-			projectId,
-			projectName,
-		});
-		return data;
-	} catch (error) {
-		console.log(error);
-		return null;
-	}
-};
-
 export const createFolder = async ({ projectId, folderName, parentId }) => {
 	try {
 		const { data } = await api.post("/api/file/create-folder", {
@@ -35,7 +22,7 @@ export const createFile = async ({
 	language = "plaintext",
 }) => {
 	try {
-		const data = await api.post(`api/file/create-file`, {
+		const { data } = await api.post("/api/file/create-file", {
 			projectId,
 			fileName,
 			parentId,
@@ -50,7 +37,8 @@ export const createFile = async ({
 	}
 };
 
-export const updateFile = async ({ name, content = "", id }) => {
+// Leave content out to rename without touching the file's content
+export const updateFile = async ({ name, content, id }) => {
 	try {
 		const { data } = await api.patch(`/api/file/update/${id}`, {
 			name,

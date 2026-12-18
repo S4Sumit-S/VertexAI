@@ -6,5 +6,7 @@ export const connectDB = async () => {
 		console.log("DB connected");
 	} catch (error) {
 		console.log(error);
+		// Don't keep running without a database
+		process.exit(1);
 	}
 };
